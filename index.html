@@ -74,7 +74,7 @@
     .seams-question:last-child { border-radius: 0 0 18px 18px; }
 
     /* Score sidebar */
-    .score-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; position: sticky; top: 20px; }
+    .score-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; position: static; }
     .score-label { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; font-weight: 800; margin: 0 0 6px; }
     .score-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 10px; }
     .score-number { font-size: 48px; font-weight: 900; line-height: 1; }
@@ -651,7 +651,12 @@ function buildOptions(q) {
   }).join('');
 }
 
+function isComplete() {
+  return getAllQuestions().every(q => answers[q.id] != null);
+}
+
 function selectAnswer(qId, val, btn) {
+  const wasComplete = isComplete();
   answers[qId] = val;
   // Update button states
   const card = document.getElementById('qcard-' + qId);
@@ -660,6 +665,10 @@ function selectAnswer(qId, val, btn) {
   // Show description if unlocked
   updateDescVisibility(qId);
   updateScore();
+  // When the last question is answered, bring the RBD Index into view
+  if (!wasComplete && isComplete()) {
+    document.querySelector('.score-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 function updateDescVisibility(qId) {
