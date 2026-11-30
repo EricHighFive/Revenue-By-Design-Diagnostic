@@ -53,6 +53,11 @@
     .q-number { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex: 0 0 auto; }
     .question-title { font-size: 16px; font-weight: 800; margin: 0 0 4px; line-height: 1.4; }
     .question-sub { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.5; }
+    .perspective { margin-top: 14px; }
+    .perspective-label { display: block; font-size: 13px; font-weight: 800; color: var(--dark); margin-bottom: 6px; line-height: 1.4; }
+    .perspective-label span { font-weight: 400; color: var(--muted); }
+    .perspective-box { width: 100%; box-sizing: border-box; min-height: 64px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; color: var(--text); line-height: 1.5; resize: vertical; outline: none; }
+    .perspective-box:focus { border-color: var(--accent); }
     .options-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
     .option-btn { border: 1px solid var(--border); background: #fff; border-radius: 14px; padding: 12px 10px; cursor: pointer; text-align: center; transition: 0.15s ease; font-size: 13px; color: var(--text); line-height: 1.4; }
     .option-btn .opt-score { display: block; font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
@@ -537,6 +542,17 @@ const SEAMS = {
 
 // answers[qId] = 1-5 score or null
 const answers = {};
+const notes = {};
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function saveNote(qId, el) {
+  notes[qId] = el.value;
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
 
 function renderQuestions() {
   const container = document.getElementById('questions');
@@ -592,6 +608,10 @@ function buildQuestionCard(q) {
       <strong style="color:#334155;">Score 1 looks like:</strong> ${q.score1}<br><br>
       <strong style="color:#334155;">Score 5 looks like:</strong> ${q.score5}
     </div>
+    <div class="perspective">
+      <label class="perspective-label" for="notes-${q.id}">Additional Perspectives <span>(If you want to add additional perspective on why you answered the question the way you did or add additional context enter it here)</span></label>
+      <textarea class="perspective-box" id="notes-${q.id}" rows="2" oninput="saveNote(${q.id}, this)">${escapeHtml(notes[q.id] || '')}</textarea>
+    </div>
   </div>`;
 }
 
@@ -609,6 +629,10 @@ function buildSeamsCard(q) {
     <div class="q-desc" id="qdesc-${q.id}" style="margin-top:12px; padding:12px; background:#f8fafc; border-radius:12px; border:1px solid #e2e8f0; display:none; font-size:13px; color:#475569; line-height:1.6;">
       <strong style="color:#334155;">Score 1 looks like:</strong> ${q.score1}<br><br>
       <strong style="color:#334155;">Score 5 looks like:</strong> ${q.score5}
+    </div>
+    <div class="perspective">
+      <label class="perspective-label" for="notes-${q.id}">Additional Perspectives <span>(If you want to add additional perspective on why you answered the question the way you did or add additional context enter it here)</span></label>
+      <textarea class="perspective-box" id="notes-${q.id}" rows="2" oninput="saveNote(${q.id}, this)">${escapeHtml(notes[q.id] || '')}</textarea>
     </div>
   </div>`;
 }
@@ -757,7 +781,7 @@ function setRecommendation(index) {
 
 document.getElementById('resetButton').addEventListener('click', () => {
   if (!confirm('Reset all answers?')) return;
-  getAllQuestions().forEach(q => { answers[q.id] = null; });
+  getAllQuestions().forEach(q => { answers[q.id] = null; notes[q.id] = ''; });
   renderQuestions();
   updateScore();
   document.getElementById('companyName').value = '';
@@ -784,6 +808,10 @@ document.getElementById('emailSendBtn').addEventListener('click', () => {
   const pPredictability = document.getElementById('pPredictability').textContent;
   const pSeams = document.getElementById('pSeams').textContent;
   const answered = document.getElementById('completion').textContent;
+  const perspectives = getAllQuestions()
+    .filter(q => (notes[q.id] || '').trim())
+    .map(q => 'Q' + q.id + ': ' + q.text + '\n' + notes[q.id].trim())
+    .join('\n\n');
 
   const subject = encodeURIComponent('HighFive Advisory | Revenue by Design Diagnostic Results - ' + company);
   const body = encodeURIComponent(
@@ -800,6 +828,7 @@ document.getElementById('emailSendBtn').addEventListener('click', () => {
     'Productivity: ' + pProductivity + '\n' +
     'Predictability: ' + pPredictability + '\n' +
     'The Seams: ' + pSeams + '\n\n' +
+    (perspectives ? 'ADDITIONAL PERSPECTIVES\n------------------------\n' + perspectives + '\n\n' : '') +
     'SCORE BANDS\n' +
     '------------\n' +
     '85-100: By Design - Repeatable and predictable. Focus on optimization and expansion.\n' +
