@@ -120,7 +120,7 @@
     .band-card p { margin: 0; font-size: 13px; line-height: 1.55; }
 
     @media print {
-      body { background: #fff; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .score-card { position: static; }
       .reset-button, .pdf-button, .unlock-section, .unlock-overlay { display: none !important; }
       .layout { display: block; }
